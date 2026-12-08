@@ -183,7 +183,7 @@ async function show() {
   }
   const selectedMode = mode;
   result.replaceChildren();
-  source.textContent = ui("正在生成讲解…");
+  source.textContent = ui("正在读取讲解…");
   for (const button of controls.querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
@@ -193,12 +193,16 @@ async function show() {
       const topic = question;
       const codeLanguage = language.value;
       const outputLanguage = replyLanguage;
-      bundleRequest = loadLesson(config, topic, codeLanguage, outputLanguage,
-        () => generate(config, topic, "bundle", codeLanguage, fetch, null, outputLanguage));
+      const pending = loadLesson(config, topic, codeLanguage, outputLanguage,
+        () => {
+          if (question === topic && language.value === codeLanguage && replyLanguage === outputLanguage) source.textContent = ui("正在生成讲解…");
+          return generate(config, {title:topic.title, statement:topic.statement}, "bundle", codeLanguage, fetch, null, outputLanguage);
+        });
+      bundleRequest = pending;
     }
-    const bundle = await bundleRequest;
+    const {bundle, cached} = await bundleRequest;
     if (request !== requestSequence) return;
-    source.textContent = ui("在线讲解 · ") + modelConfig.provider;
+    source.textContent = ui(cached ? "缓存讲解 · " : "在线讲解 · ") + modelConfig.provider;
     if (selectedMode === "steps" || selectedMode === "answer") displayApproaches(bundle.approaches);
     else {
       const output = bundle[selectedMode];
@@ -258,7 +262,7 @@ let stateKey;
 function load(slug, page, selected = page?.selected) {
   status.removeAttribute("data-ui");
   lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
-  question = page?.statement ? { title: page.title, statement: page.statement } : null;
+  question = page?.statement ? { slug, title: page.title, statement: page.statement } : null;
   if ([...language.options].some(option => option.value === selected)) language.value = selected;
   status.textContent = page?.title || lesson?.title || slug;
   controls.hidden = !(modelConfig && question);

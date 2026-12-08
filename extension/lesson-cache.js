@@ -15,20 +15,31 @@ function update(operation) {
 export async function loadLesson(config, question, language, replyLanguage, generate) {
   let key, revision;
   try {
-    const identity = JSON.stringify([config.provider, config.base, config.model, question, language, replyLanguage]);
-    const hash = await crypto.subtle.digest("SHA-256", encoder.encode(identity));
-    key = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-    const cached = await update((cache) => {
+    const digest = async value => {
+      const hash = await crypto.subtle.digest("SHA-256", encoder.encode(JSON.stringify(value)));
+      return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+    };
+    const {slug, title, statement} = question;
+    const model = [config.provider, config.base, config.model];
+    key = await digest([model, slug || title, statement.replace(/\s+/g, " ").trim(), language, replyLanguage]);
+    const legacyKey = await digest([...model, {title, statement}, language, replyLanguage]);
+    const cached = await update(async (cache, write) => {
       revision = cache.revision;
-      return cache.entries.find(entry => entry.key === key && Date.now() - entry.created < maxAge)?.lesson;
+      const entry = cache.entries.find(item =>
+        (item.key === key || item.key === legacyKey) && Date.now() - item.created < maxAge);
+      if (entry?.key === legacyKey) {
+        entry.key = key;
+        await write().catch(() => {});
+      }
+      return entry?.lesson;
     });
-    if (cached) return cached;
+    if (cached) return {bundle: cached, cached: true};
   } catch {
     // Storage or hashing availability should never prevent reading a problem.
   }
 
   const lesson = await generate();
-  if (revision === undefined) return lesson;
+  if (revision === undefined) return {bundle: lesson, cached: false};
 
   await update(async (cache, write) => {
     if (cache.revision !== revision) return;
@@ -39,7 +50,7 @@ export async function loadLesson(config, question, language, replyLanguage, gene
     while (encoder.encode(JSON.stringify(cache)).byteLength > maxBytes) cache.entries.pop();
     await write();
   }).catch(() => {});
-  return lesson;
+  return {bundle: lesson, cached: false};
 }
 
 export function clearLessonCache() {
