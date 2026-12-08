@@ -6,25 +6,31 @@
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
     *{box-sizing:border-box}section{display:grid;justify-items:stretch;gap:6px}
-    header{display:flex;align-items:center;gap:8px;background:#164f4a;color:white;border-radius:22px;padding:4px;box-shadow:0 4px 20px #133b3833;font:600 13px system-ui}
+    header{display:flex;align-items:center;gap:8px;background:#262626;color:white;border-radius:22px;padding:4px;box-shadow:0 4px 20px #17171733;font:600 13px system-ui}
     button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0}
     #grip{touch-action:none;cursor:grab;min-width:38px;height:36px;border-radius:30px;font-size:17px}
-    #grip:focus-visible,button:focus-visible{outline:2px solid #e8ba54}
+    #grip:focus-visible,button:focus-visible{outline:2px solid #ffa116}
     #bar{display:flex;align-items:center;gap:8px;flex:1;padding-right:8px}b{flex:1}
-    label{display:flex;align-items:center;gap:3px;font-weight:400}input{accent-color:#298d7e}
-    iframe{display:block;width:min(350px,calc(100vw - 16px));height:min(420px,calc(100vh - 66px));border:1px solid #cbdad5;border-radius:16px;background:white;box-shadow:0 10px 40px #17393033}
+    label{display:flex;align-items:center;gap:3px;font-weight:400}input{accent-color:#ffa116}
+    iframe{display:block;width:min(var(--coach-width, 400px),calc(100vw - 16px));height:min(var(--coach-height, 480px),calc(100vh - 100px));border:1px solid #dedbd6;border-radius:16px;background:white;box-shadow:0 10px 40px #17171733}
+    #resize{order:3;justify-self:end;display:grid;place-items:center;width:24px;height:22px;border:1px solid #dedbd6;border-radius:7px;background:#fff4df;color:#663900;cursor:nwse-resize;touch-action:none}
+    :host([data-side="right"]) #resize{justify-self:start;cursor:nesw-resize}
+    header b{color:#ffbc55}
     [hidden]{display:none!important}</style>
-    <section><header><button id="grip" title="打开读题助手，拖动可吸附" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header></section>`;
+    <section><header><button id="grip" title="打开读题助手，拖动可吸附" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header><button id="resize" hidden>↘</button></section>`;
   const section = root.querySelector("section");
   const grip = root.querySelector("#grip");
   const bar = root.querySelector("#bar");
+  const resize = root.querySelector("#resize");
   const toggle = root.querySelector("input");
   let position = { side: "right", y: .35 };
+  let size = {width:400, height:480};
+  let sizing;
   let frame, drag, suppressClick = false, current, snapshot, previousStatement;
   const tip = document.createElement("button");
   tip.textContent = "解释这段";
   tip.hidden = true;
-  tip.style.cssText = "position:fixed;z-index:2;background:#164f4a;color:white;border:0;border-radius:18px;padding:7px 12px;font:600 13px system-ui;box-shadow:0 3px 12px #1235";
+  tip.style.cssText = "position:fixed;z-index:2;background:#262626;color:white;border:0;border-radius:18px;padding:7px 12px;font:600 13px system-ui;box-shadow:0 3px 12px #1235";
   root.append(tip);
   let chosen, pending;
   function hideTip() {
@@ -62,7 +68,14 @@
     hideTip();
     expand(true);
   };
+  function applySize() {
+    host.style.setProperty("--coach-width", size.width + "px");
+    host.style.setProperty("--coach-height", size.height + "px");
+    place();
+  }
   function place() {
+    host.dataset.side = position.side;
+    resize.textContent = position.side === "right" ? "↙" : "↘";
     const room = Math.max(0, innerHeight - host.offsetHeight - 16);
     host.style.top = (8 + room * position.y) + "px";
     host.style.left = position.side === "left" ? "8px" : "auto";
@@ -90,7 +103,7 @@
   }
   const recovery = document.createElement("div");
   recovery.hidden = true;
-  recovery.style.cssText = "padding:10px;background:white;border-radius:10px;color:#164f4a;font:14px system-ui";
+  recovery.style.cssText = "padding:10px;background:white;border-radius:10px;color:#262626;font:14px system-ui";
   recovery.append("面板未响应 ");
   const retry = document.createElement("button");
   retry.textContent = "重新打开";
@@ -112,6 +125,8 @@
     grip.setAttribute("aria-label", name);
     if (bar.hidden) grip.textContent = english ? "Read" : "读";
     root.querySelector("#close").setAttribute("aria-label", english ? "Collapse" : "收起");
+    resize.title = english ? "Resize panel. Use arrow keys to adjust." : "拖动调整大小，也可使用方向键";
+    resize.setAttribute("aria-label", resize.title);
     tip.textContent = english ? "Explain selection" : "解释这段";
     recovery.firstChild.textContent = english ? "Panel unresponsive " : "面板未响应 ";
     retry.textContent = english ? "Reopen" : "重新打开";
@@ -126,7 +141,7 @@
     section.append(frame);
   }
   function expand(open) {
-    bar.hidden = !open;
+    bar.hidden = resize.hidden = !open;
     grip.textContent = open ? "⠿" : (english ? "Read" : "读");
     grip.setAttribute("aria-expanded", String(open));
     if (open && !frame) mount();
@@ -149,6 +164,35 @@
     pending = undefined;
     reply({ selectionRequest, slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, selected: readPage(true), page: msg.manual ? capture() : snapshot });
   });
+  function resizeTo(width, height) {
+    const limit = (value, min, max) => Math.min(Math.max(1, max), Math.max(min, value));
+    size = {width: limit(width, 280, innerWidth - 16), height: limit(height, 220, innerHeight - 88)};
+    applySize();
+  }
+  const saveSize = () => chrome.storage.local.set({dockSize: size});
+  resize.onpointerdown = event => {
+    if (event.button !== 0 || !frame) return;
+    sizing = {x:event.clientX, y:event.clientY, width:frame.offsetWidth, height:frame.offsetHeight};
+    resize.setPointerCapture(event.pointerId);
+  };
+  resize.onpointermove = event => {
+    if (!sizing) return;
+    const dx = (event.clientX - sizing.x) * (position.side === "right" ? -1 : 1);
+    resizeTo(sizing.width + dx, sizing.height + event.clientY - sizing.y);
+  };
+  resize.onpointerup = resize.onpointercancel = resize.onlostpointercapture = () => {
+    if (!sizing) return;
+    sizing = undefined;
+    saveSize();
+  };
+  resize.onkeydown = event => {
+    if (!frame) return;
+    const delta = {ArrowLeft:[-20,0], ArrowRight:[20,0], ArrowUp:[0,-20], ArrowDown:[0,20]}[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    resizeTo(frame.offsetWidth + delta[0], frame.offsetHeight + delta[1]);
+    saveSize();
+  };
   grip.onpointerdown = e => {
     if (e.button !== 0) return;
     suppressClick = false;
@@ -183,13 +227,14 @@
     if (changes.dockAuto) { toggle.checked = changes.dockAuto.newValue !== false; snapshot = undefined; sync(); }
     if (changes.dockPosition && !drag) { position = changes.dockPosition.newValue || position; place(); }
   });
-  chrome.storage.local.get(["dockAuto","dockPosition",languageKey]).then(saved => {
+  chrome.storage.local.get(["dockAuto","dockPosition","dockSize",languageKey]).then(saved => {
     updateLanguage(saved[languageKey] || siteLanguage);
     toggle.checked = saved.dockAuto !== false;
     position = saved.dockPosition || position;
     trackFailedSubmissions(slug);
     document.documentElement.append(host);
-    sync(); place();
+    size = saved.dockSize || size;
+    sync(); applySize();
     window.addEventListener("resize", place);
     setInterval(() => {
       if (document.hidden) return;

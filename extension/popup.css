@@ -1,39 +1,54 @@
-:root { font: 14px/1.65 system-ui, sans-serif; color: #142d37; background: #eef5f4; }
+:root { font: 14px/1.65 system-ui, sans-serif; color: #242424; background: #fafafa; }
 body { width: 370px; margin: 0; }
 main { padding: 18px; }
 h1 { font-size: 21px; margin: 0; }
 h2 { font-size: 15px; margin-bottom: 3px; }
 p { margin: 4px 0 12px; }
 nav { display: flex; gap: 5px; margin: 14px 0; }
-button, select { font: inherit; color: inherit; background: white; border: 1px solid #b5cecb; border-radius: 7px; padding: 4px 8px; }
+button, select { font: inherit; color: inherit; background: white; border: 1px solid #d8d5d0; border-radius: 7px; padding: 4px 8px; }
 button, summary { cursor: pointer; }
-button[aria-pressed=true] { background: #14665d; color: white; }
-details { border-top: 1px solid #c7dad6; padding: 8px 0; }
-summary { font-weight: 650; color: #14665d; }
-pre { overflow: auto; padding: 10px; background: #142d37; color: #f3fbfa; border-radius: 7px; }
+button[aria-pressed=true] { background: #ffa116; color: #242424; }
+details { border-top: 1px solid #e6e3df; padding: 8px 0; }
+summary { font-weight: 650; color: #8b4800; }
+pre {
+  overflow: auto;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e3dfd9;
+  border-radius: 8px;
+  background: #f7f6f4;
+  color: #252321;
+  font: 13px/1.6 Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+code { font-family: Consolas, "Liberation Mono", monospace; }
+#result, #study { min-width: 0; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #aa5800; outline-offset: 2px; }
 form label { display: block; margin: 10px 0; }
-input { font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #b5cecb; padding: 5px; }
+input { font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #d8d5d0; padding: 5px; }
 [hidden] { display: none !important; }
 #result p { white-space: pre-line; }
 #settings { float: right; }
-#chat { border-top: 1px solid #c7dad6; margin-top: 14px; padding-top: 8px; }
+#chat { border-top: 1px solid #e6e3df; margin-top: 14px; padding-top: 8px; }
 #suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 #messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
-#messages .user { background: #dcf0eb; border-radius: 8px; padding: 8px; }
-:root { background:#fff; color:#183c39; }
+#messages .user { background: #fff0d7; border-radius: 8px; padding: 8px; }
+:root { background:#fff; color:#262626; }
 body.embedded { width:auto; }
 main { padding:16px; }
 .embedded h1 { display:none; }
 #status { font-weight:650; padding-right:4px; overflow-wrap:anywhere; }
-#settings { margin:0 0 8px 8px; color:#356b64; }
+#settings { margin:0 0 8px 8px; color:#774100; }
 #controls { clear:both; padding-top:8px; }
-#controls label { font-size:12px; color:#4d6862; }
-nav { padding:4px; background:#edf4f1; border-radius:12px; }
+#controls label { font-size:12px; color:#555; }
+nav { padding:4px; background:#f4f2ef; border-radius:12px; }
 nav button { flex:1; background:transparent; border:0; }
-button[aria-pressed=true] { background:#155e55; color:white; }
+button[aria-pressed=true] { background:#ffa116; color:#242424; }
 #source:empty, #result:empty { display:none; }
-#source { font-size:12px; color:#586c67; }
-#result { border-left:3px solid #77ac98; padding-left:12px; }
+#source { font-size:12px; color:#595959; }
+#result { border-left:3px solid #ffb545; padding-left:12px; }
 .embedded main {min-height:100vh; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch}
 .embedded #settings {align-self:flex-end; position:absolute; top:14px; right:16px}
 .embedded #status {min-height:30px; margin:0 76px 4px 0}
@@ -43,10 +58,10 @@ button[aria-pressed=true] { background:#155e55; color:white; }
 #review[open] {flex-basis:100%}
 #review > summary {padding:4px 8px; border-radius:6px}
 #review[open] > summary {margin-bottom:8px}
-#study :focus-visible {outline:2px solid #277b70; outline-offset:2px}
+#study :focus-visible {outline:2px solid #aa5800; outline-offset:2px}
 #queue a {display:block}
 #note {display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}
 #study-status:empty {display:none}
-#ui-language { display:inline-flex; align-self:flex-start; gap:2px; padding:3px; margin:0 0 10px; border-radius:9px; background:#e8f3ef; }
+#ui-language { display:inline-flex; align-self:flex-start; gap:2px; padding:3px; margin:0 0 10px; border-radius:9px; background:#f4f2ef; }
 #ui-language button { border:0; background:transparent; font-weight:650; }
-#ui-language button[aria-pressed=true] { background:#155e55; color:white; }
+#ui-language button[aria-pressed=true] { background:#ffa116; color:#242424; }
