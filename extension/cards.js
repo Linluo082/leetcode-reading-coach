@@ -6,7 +6,7 @@ export const cards = {
   },
   Python: {
     set: ["set.add / in", "add(value) 加入元素，返回 None。in 查询是否存在。内置集合，无需导入。", "values = set()\nvalues.add(8)\nexists = 8 in values"],
-    map: ["字典 · 创建、写入和查找", "用 {} 创建空字典。两数之和里，键是见过的数，值是它的下标。用 need in seen 检查补数是否出现，再用 seen[need] 取下标。先查后存，就不会用同一个位置两次。直接读取不存在的键会报 KeyError，get 则默认返回 None。", "seen = {}             # 空字典，无需导入\nseen[2] = 0           # 2 出现在下标 0\nneed = 9 - 7          # 当前是 7，需要找 2\nif need in seen:\n    previous = seen[need]  # previous 是 0"],
+    map: ["字典 · 创建、写入和查找", "用 {} 创建空字典。scores[name] = score 写入键值对，name in scores 检查键是否存在，scores.get(name) 读取分数。键不存在时，get 默认返回 None。", "scores = {}\nscores[\"小林\"] = 90\nexists = \"小林\" in scores  # True\nscore = scores.get(\"小林\")  # 90"],
     sort: ["sorted / str.join", "sorted(iterable) 返回新列表。join(iterable) 拼接成字符串，无需导入。", "letters = sorted(\"cab\")\nkey = \"\".join(letters)"]
   },
   JavaScript: {

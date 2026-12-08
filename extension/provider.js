@@ -37,7 +37,7 @@ export async function generate(config, question, mode, language, fetcher = fetch
   const bundleTask = {
     read: scope.read,
     hint: scope.hint,
-    steps: "列出有实质区别的常用解法、满足约束的高效解法和有教学价值的替代解法，最直观的排第一。每种做法一个 approaches 条目。name 只写简短的算法名。paragraphs 是给初学者的操作步骤，每项一句白话，按实际执行顺序列三到五项。说明每步做什么、处理哪个值、产出什么。最后一项可简短说明复杂度。这里不放代码。cards 只介绍一到三个真正需要学会的语言工具或数据结构，例如 Python 字典、enumerate 或 sorted。每张卡聚焦一个工具，说明如何创建或调用、输入输出，以及在本题里的作用。字典可以用几行展示从空字典到写入和查询。example 只演示这个工具的最小用法，按需包含导入，用注释标出结果，通常三到六行。不要在用法卡重复整套算法，不要把双指针这类算法步骤当作语言用法卡。code 单独给出所选语言下可提交的完整代码，保持力扣函数签名。"
+    steps: "列出有实质区别的常用解法、满足约束的高效解法和有教学价值的替代解法，最直观的排第一。每种做法一个 approaches 条目。name 只写简短的算法名。paragraphs 是给初学者的操作步骤，每项一句白话，按实际执行顺序列三到五项。说明每步做什么、处理哪个值、产出什么。最后一项可简短说明复杂度。这里不放代码。cards 只介绍一到三个真正需要学会的语言工具或数据结构，例如 Python 字典、enumerate 或 sorted。每张卡聚焦一个工具，说明如何创建或调用、输入输出，以及在本题里的作用。example 必须使用和当前题目独立的日常场景，只演示工具语法，通常三到六行。按需包含导入，用注释标出结果。禁止使用当前题目的输入、输出、解法变量或算法逻辑，即使只是解法的一小段。例如 Python 字典用姓名和分数演示创建、写入和查询，sorted 用商品价格演示排序。不要把双指针这类算法步骤当作用法卡。code 单独给出所选语言下可提交的完整代码，保持力扣函数签名。"
   };
   const format = bundle ? '{"read":{"text":"…","cards":[]},"hint":{"text":"…","cards":[]},"steps":{"approaches":[{"name":"…","paragraphs":["…","…"],"cards":[{"name":"…","explanation":"…","example":"…"}],"code":"…"}]}}' : '{"text":"讲解正文","cards":[]}';
   const followupGuidance = followup
