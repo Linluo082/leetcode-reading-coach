@@ -202,6 +202,7 @@
       edge, rect, x: event.clientX, y: event.clientY,
       width: frame.offsetWidth, height: frame.offsetHeight
     };
+    panel.style.pointerEvents = "none";
     event.target.setPointerCapture(event.pointerId);
   };
   edges.onpointermove = event => {
@@ -224,6 +225,7 @@
   edges.onpointerup = edges.onpointercancel = edges.onlostpointercapture = () => {
     if (!sizing) return;
     sizing = undefined;
+    panel.style.pointerEvents = "";
     chrome.storage.local.set({dockSize: size, dockPosition: position});
   };
   resize.onkeydown = event => {
