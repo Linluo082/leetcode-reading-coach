@@ -167,6 +167,57 @@ function appendCard(container, item) {
   container.append(details);
 }
 
+function answerSelection(block) {
+  const selection = document.getSelection();
+  if (!selection?.rangeCount || !block.contains(selection.anchorNode) || !block.contains(selection.focusNode)) return "";
+  return selection.toString().trim();
+}
+
+document.addEventListener("selectionchange", () => {
+  for (const answer of result.querySelectorAll(".answer-code")) {
+    answer.querySelector("button").disabled = !answerSelection(answer.querySelector("pre"));
+  }
+});
+
+function appendAnswer(panel, code) {
+  const answer = element("div", "");
+  answer.className = "answer-code";
+  const block = element("pre", code);
+  const button = element("button", ui("解释选中代码"));
+  button.type = "button";
+  button.disabled = true;
+  button.addEventListener("pointerdown", event => event.preventDefault());
+  button.addEventListener("click", () => {
+    const code = answerSelection(block);
+    if (code) explainCode({code, language: language.value}).catch(error => {
+      source.textContent = error.message;
+    });
+  });
+  answer.append(button, block);
+  panel.append(answer);
+}
+
+async function explainCode(selection) {
+  if (!modelConfig) throw Error(ui("请先配置模型"));
+  const request = ++requestSequence;
+  resetChat();
+  mode = "snippet";
+  snippetContext = {title:status.textContent, selectedCode:selection.code};
+  result.replaceChildren();
+  source.textContent = ui("正在解释选区…");
+  controls.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed","false"));
+  try {
+    const output = await generate(modelConfig, snippetContext, mode, selection.language || language.value, fetch, null, replyLanguage);
+    if (request !== requestSequence) return;
+    section(ui("选区解释"), output.text);
+    for (const item of output.cards) appendCard(result,item);
+    explanation = output.text;
+    questionLog.push({prompt:selection.code, answer:output.text});
+    source.textContent = "";
+    chat.hidden = false;
+  } catch (error) { if (request === requestSequence) source.textContent = error.message; }
+}
+
 function displayApproaches(approaches) {
   const panels = [];
   function select(index) {
@@ -181,7 +232,7 @@ function displayApproaches(approaches) {
     const panel = document.createElement("details");
     const heading = element("summary", item.name);
     panel.append(heading);
-    if (mode === "answer") panel.append(element("pre", item.code));
+    if (mode === "answer") appendAnswer(panel, item.code);
     else {
       const steps = document.createElement("ol");
       steps.className = "approach-steps";
@@ -310,26 +361,7 @@ async function start() {
   const study = setupStudy({
     editor: (kind, slug) => chrome.tabs.sendMessage(owner.id, {type:"dock.editor", token:location.hash.slice(1), kind, slug}, {frameId:0}),
     language: () => language.value,
-    async explain(selection) {
-      if (!modelConfig) throw Error(ui("请先配置模型"));
-      const request = ++requestSequence;
-      resetChat();
-      mode = "snippet";
-      snippetContext = {title:status.textContent, selectedCode:selection.code};
-      result.replaceChildren();
-      source.textContent = ui("正在解释选区…");
-      controls.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed","false"));
-      try {
-        const output = await generate(modelConfig, snippetContext, mode, selection.language || language.value, fetch, null, replyLanguage);
-        if (request !== requestSequence) return;
-        section(ui("选区解释"), output.text);
-        for (const item of output.cards) appendCard(result,item);
-        explanation = output.text;
-        questionLog.push({prompt:selection.code, answer:output.text});
-        source.textContent = "";
-        chat.hidden = false;
-      } catch (error) { if (request === requestSequence) source.textContent = error.message; }
-    },
+    explain: explainCode,
     async summarize() {
       if (!questionLog.length) throw Error(ui("先在本题追问，或解释一段代码"));
       const response = await generate(modelConfig, {title:status.textContent, conversation:questionLog.slice(-12)}, "note", language.value, fetch, null, replyLanguage);
