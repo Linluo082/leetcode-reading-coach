@@ -68,3 +68,10 @@ button[aria-pressed=true] { background:#ffa116; color:#242424; }
 
 .method-usage { border-top: 1px solid #e6e3df; margin-top: 12px; padding-top: 8px; }
 .method-usage h3 { font-size: 13px; margin: 0 0 4px; color: #774100; }
+
+.settings-menu { width: 290px; }
+.settings-menu h1 { font-size: 17px; margin-bottom: 12px; }
+.settings-menu label { display:flex; align-items:center; gap: 9px; padding: 7px 0; }
+.settings-menu input { width: auto; margin: 0; accent-color: #ffa116; }
+.settings-menu button { margin-top: 10px; }
+#menu-status { margin-top: 8px; color: #8b4800; }

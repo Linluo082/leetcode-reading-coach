@@ -265,6 +265,7 @@ function load(slug, page, selected = page?.selected) {
 }
 
 async function start() {
+  if (window.parent === window) return;
   const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage.zh", "replyLanguage.en"]);
   modelConfig = saved.modelConfig;
   function initializeLanguage(origin) {
@@ -272,96 +273,86 @@ async function start() {
     languageKey = "replyLanguage." + siteLanguage;
     setLanguage(saved[languageKey] || siteLanguage);
   }
-  if (window.parent !== window) {
-    document.body.classList.add("embedded");
-    const owner = await chrome.tabs.getCurrent();
-    const study = setupStudy({
-      editor: (kind, slug) => chrome.tabs.sendMessage(owner.id, {type:"dock.editor", token:location.hash.slice(1), kind, slug}, {frameId:0}),
-      language: () => language.value,
-      async explain(selection) {
-        if (!modelConfig) throw Error(ui("请先配置模型"));
-        const request = ++requestSequence;
-        resetChat();
-        mode = "snippet";
-        snippetContext = {title:status.textContent, selectedCode:selection.code};
-        result.replaceChildren();
-        source.textContent = ui("正在解释选区…");
-        controls.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed","false"));
-        try {
-          const output = await generate(modelConfig, snippetContext, mode, selection.language || language.value, fetch, null, replyLanguage);
-          if (request !== requestSequence) return;
-          section(ui("选区解释"), output.text);
-          for (const item of output.cards) appendCard(result,item);
-          explanation = output.text;
-          questionLog.push({prompt:selection.code, answer:output.text});
-          source.textContent = "";
-          chat.hidden = false;
-        } catch (error) { if (request === requestSequence) source.textContent = error.message; }
-      },
-      async summarize() {
-        if (!questionLog.length) throw Error(ui("先在本题追问，或解释一段代码"));
-        const response = await generate(modelConfig, {title:status.textContent, conversation:questionLog.slice(-12)}, "note", language.value, fetch, null, replyLanguage);
-        return response.text;
-      }
-    });
-    let editorLanguage;
-    async function refresh(force = false) {
-      const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
-      if (!data?.slug) return;
-      if (stateKey === undefined) initializeLanguage(data.origin);
-      study.update(data);
-      manual.hidden = data.auto;
-      const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
-      const explainSelection = () => {
-        if (data.selectionRequest?.slug === data.slug) {
-          study.explainSelection(data.selectionRequest).catch(error => { source.textContent = error.message; });
-        }
-      };
-      const selected = data.selected || data.page?.selected;
-      const changed = selected && selected !== editorLanguage;
-      if (selected) editorLanguage = selected;
-      if (stateKey === signature) {
-        if (changed && [...language.options].some(option => option.value === selected) && language.value !== selected) {
-          language.value = selected;
-          language.dispatchEvent(new Event("change"));
-        }
-        return explainSelection();
-      }
-      stateKey = signature;
-      autoRead = data.auto;
-      clearTopic();
+  document.body.classList.add("embedded");
+  const owner = await chrome.tabs.getCurrent();
+  const study = setupStudy({
+    editor: (kind, slug) => chrome.tabs.sendMessage(owner.id, {type:"dock.editor", token:location.hash.slice(1), kind, slug}, {frameId:0}),
+    language: () => language.value,
+    async explain(selection) {
+      if (!modelConfig) throw Error(ui("请先配置模型"));
+      const request = ++requestSequence;
+      resetChat();
+      mode = "snippet";
+      snippetContext = {title:status.textContent, selectedCode:selection.code};
       result.replaceChildren();
-      status.removeAttribute("data-ui");
-      if (data.auto || data.page) {
-        load(data.slug, data.page, selected);
-        if (data.auto && question && (modelConfig || lesson)) {
-          mode = "read";
-          demo.hidden = true;
-          controls.hidden = false;
-          if (!data.selectionRequest) void show();
-        }
-      }
-      else {
-        status.dataset.ui = "自动读取已关闭";
-        status.textContent = ui("自动读取已关闭");
-        if ([...language.options].some(option => option.value === selected)) language.value = selected;
-        controls.hidden = demo.hidden = true;
+      source.textContent = ui("正在解释选区…");
+      controls.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed","false"));
+      try {
+        const output = await generate(modelConfig, snippetContext, mode, selection.language || language.value, fetch, null, replyLanguage);
+        if (request !== requestSequence) return;
+        section(ui("选区解释"), output.text);
+        for (const item of output.cards) appendCard(result,item);
+        explanation = output.text;
+        questionLog.push({prompt:selection.code, answer:output.text});
         source.textContent = "";
-      }
-      explainSelection();
+        chat.hidden = false;
+      } catch (error) { if (request === requestSequence) source.textContent = error.message; }
+    },
+    async summarize() {
+      if (!questionLog.length) throw Error(ui("先在本题追问，或解释一段代码"));
+      const response = await generate(modelConfig, {title:status.textContent, conversation:questionLog.slice(-12)}, "note", language.value, fetch, null, replyLanguage);
+      return response.text;
     }
-    manual.onclick = () => refresh(true);
-    await refresh();
-    setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 1000);
-    return;
+  });
+  let editorLanguage;
+  async function refresh(force = false) {
+    const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
+    if (!data?.slug) return;
+    if (stateKey === undefined) initializeLanguage(data.origin);
+    study.update(data);
+    manual.hidden = data.auto;
+    const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
+    const explainSelection = () => {
+      if (data.selectionRequest?.slug === data.slug) {
+        study.explainSelection(data.selectionRequest).catch(error => { source.textContent = error.message; });
+      }
+    };
+    const selected = data.selected || data.page?.selected;
+    const changed = selected && selected !== editorLanguage;
+    if (selected) editorLanguage = selected;
+    if (stateKey === signature) {
+      if (changed && [...language.options].some(option => option.value === selected) && language.value !== selected) {
+        language.value = selected;
+        language.dispatchEvent(new Event("change"));
+      }
+      return explainSelection();
+    }
+    stateKey = signature;
+    autoRead = data.auto;
+    clearTopic();
+    result.replaceChildren();
+    status.removeAttribute("data-ui");
+    if (data.auto || data.page) {
+      load(data.slug, data.page, selected);
+      if (data.auto && question && (modelConfig || lesson)) {
+        mode = "read";
+        demo.hidden = true;
+        controls.hidden = false;
+        if (!data.selectionRequest) void show();
+      }
+    }
+    else {
+      status.dataset.ui = "自动读取已关闭";
+      status.textContent = ui("自动读取已关闭");
+      if ([...language.options].some(option => option.value === selected)) language.value = selected;
+      controls.hidden = demo.hidden = true;
+      source.textContent = "";
+    }
+    explainSelection();
   }
-  const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
-  const url = tab?.url && new URL(tab.url);
-  initializeLanguage(url?.origin);
-  const slug = url && /^https:\/\/(www\.)?leetcode\.(cn|com)$/.test(url.origin) && url.pathname.match(/^\/problems\/([^/]+)/)?.[1];
-  if (!slug) { status.dataset.ui = "请打开力扣题目页"; status.textContent = ui("请打开力扣题目页"); return; }
-  const [page] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:readPage});
-  load(slug, page?.result);
+  manual.onclick = () => refresh(true);
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 1000);
 }
 
 start().catch(() => { status.textContent = ui("请刷新题目页后重试"); });

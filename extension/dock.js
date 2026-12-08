@@ -49,6 +49,7 @@
   let position = { side: "right", y: .35 };
   let size = {width:400, height:480};
   let sizing;
+  let enabled = true;
   let frame, drag, suppressClick = false, current, snapshot, previousStatement;
   const tip = document.createElement("button");
   tip.textContent = "解释这段";
@@ -62,7 +63,7 @@
   }
   function offer(event) {
     const area = event.target.closest?.('[data-track-load="code_editor"], .monaco-editor');
-    if (!area || !slug()) return hideTip();
+    if (!enabled || !area || !slug()) return hideTip();
     const selection = editorContent("selection");
     if (!selection.code.trim()) return hideTip();
     const range = document.getSelection();
@@ -108,7 +109,8 @@
   }
   function sync() {
     const next = slug();
-    host.style.display = next ? "block" : "none";
+    host.style.display = enabled && next ? "block" : "none";
+    if (!enabled) return;
     if (next !== current) {
       hideTip();
       pending = undefined;
@@ -265,11 +267,26 @@
   const languageKey = "replyLanguage." + siteLanguage;
   chrome.storage.onChanged.addListener(changes => {
     if (changes[languageKey]) updateLanguage(changes[languageKey].newValue || siteLanguage);
+    if (changes.dockEnabled) {
+      enabled = changes.dockEnabled.newValue !== false;
+      if (!enabled) {
+        hideTip();
+        pending = undefined;
+        expand(false);
+        frame?.remove();
+        frame = undefined;
+        snapshot = undefined;
+        previousStatement = undefined;
+        current = undefined;
+      }
+      sync();
+    }
     if (changes.dockAuto) { toggle.checked = changes.dockAuto.newValue !== false; snapshot = undefined; sync(); }
     if (changes.dockPosition && !drag) { position = changes.dockPosition.newValue || position; place(); }
   });
-  chrome.storage.local.get(["dockAuto","dockPosition","dockSize",languageKey]).then(saved => {
+  chrome.storage.local.get(["dockEnabled","dockAuto","dockPosition","dockSize",languageKey]).then(saved => {
     updateLanguage(saved[languageKey] || siteLanguage);
+    enabled = saved.dockEnabled !== false;
     toggle.checked = saved.dockAuto !== false;
     position = saved.dockPosition || position;
     trackFailedSubmissions(slug);
