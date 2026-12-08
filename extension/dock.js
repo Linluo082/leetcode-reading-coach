@@ -15,18 +15,36 @@
     iframe{display:block;width:min(var(--coach-width, 400px),calc(100vw - 16px));height:min(var(--coach-height, 480px),calc(100vh - 100px));border:1px solid #dedbd6;border-radius:16px;background:white;box-shadow:0 10px 40px #17171733}
     header{cursor:grab;touch-action:none;user-select:none}
     label{cursor:pointer}
-    #panel{position:relative}
-    #resize{position:absolute;bottom:0;right:0;width:18px;height:18px;padding:0;cursor:nwse-resize;touch-action:none}
-    #resize::after{content:"";position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-right:2px solid #b87d38;border-bottom:2px solid #b87d38;border-radius:0 0 2px}
+    #panel{position:relative;z-index:0}#edges{position:absolute;inset:0;z-index:3;pointer-events:none}
+    section{position:relative}
+    .resize{position:absolute;pointer-events:auto;padding:0;touch-action:none}
+    .resize[data-edge="n"],.resize[data-edge="s"]{left:10px;right:10px;height:6px;cursor:ns-resize}
+    .resize[data-edge="w"],.resize[data-edge="e"]{top:10px;bottom:10px;width:6px;cursor:ew-resize}
+    .resize[data-edge="nw"],.resize[data-edge="ne"],.resize[data-edge="sw"],.resize[data-edge="se"]{width:11px;height:11px}
+    .resize[data-edge^="n"]{top:-4px}
+    .resize[data-edge^="s"]{bottom:-4px}
+    .resize[data-edge$="w"]{left:-4px}
+    .resize[data-edge$="e"]{right:-4px}
+    .resize[data-edge="nw"],.resize[data-edge="se"]{cursor:nwse-resize}
+    .resize[data-edge="ne"],.resize[data-edge="sw"]{cursor:nesw-resize}
     header b{color:#ffbc55}
     [hidden]{display:none!important}</style>
-    <section><header><button id="grip" title="打开读题助手，可自由拖动" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header><div id="panel" hidden><button id="resize"></button></div></section>`;
+    <section><header><button id="grip" title="打开读题助手，可自由拖动" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header><div id="panel" hidden></div><div id="edges" hidden></div></section>`;
   const section = root.querySelector("section");
   const grip = root.querySelector("#grip");
   const bar = root.querySelector("#bar");
   const header = root.querySelector("header");
   const panel = root.querySelector("#panel");
-  const resize = root.querySelector("#resize");
+  const edges = root.querySelector("#edges");
+  for (const edge of ["n", "s", "w", "e", "nw", "ne", "sw", "se"]) {
+    const handle = document.createElement("button");
+    handle.className = "resize";
+    handle.dataset.edge = edge;
+    handle.tabIndex = edge === "se" ? 0 : -1;
+    if (edge !== "se") handle.setAttribute("aria-hidden", "true");
+    edges.append(handle);
+  }
+  const resize = edges.querySelector('[data-edge="se"]');
   const toggle = root.querySelector("input");
   let position = { side: "right", y: .35 };
   let size = {width:400, height:480};
@@ -148,7 +166,7 @@
     panel.prepend(frame);
   }
   function expand(open) {
-    bar.hidden = panel.hidden = !open;
+    bar.hidden = panel.hidden = edges.hidden = !open;
     grip.textContent = open ? "⠿" : (english ? "Read" : "读");
     grip.setAttribute("aria-expanded", String(open));
     if (open && !frame) mount();
@@ -172,24 +190,41 @@
   });
   function resizeTo(width, height) {
     const limit = (value, min, max) => Math.min(Math.max(1, max), Math.max(min, value));
-    size = {width: limit(width, 280, innerWidth - 16), height: limit(height, 220, innerHeight - 88)};
+    size = {width: limit(width, 280, innerWidth - 16), height: limit(height, 220, innerHeight - 100)};
     applySize();
   }
   const saveSize = () => chrome.storage.local.set({dockSize: size});
-  resize.onpointerdown = event => {
-    if (event.button !== 0 || !frame) return;
-    sizing = {x:event.clientX, y:event.clientY, width:frame.offsetWidth, height:frame.offsetHeight};
-    resize.setPointerCapture(event.pointerId);
+  edges.onpointerdown = event => {
+    const edge = event.target.dataset.edge;
+    if (event.button !== 0 || !frame || !edge) return;
+    const rect = host.getBoundingClientRect();
+    sizing = {
+      edge, rect, x: event.clientX, y: event.clientY,
+      width: frame.offsetWidth, height: frame.offsetHeight
+    };
+    event.target.setPointerCapture(event.pointerId);
   };
-  resize.onpointermove = event => {
+  edges.onpointermove = event => {
     if (!sizing) return;
-    const dx = event.clientX - sizing.x;
-    resizeTo(sizing.width + dx, sizing.height + event.clientY - sizing.y);
+    const {edge, rect, x, y, width, height} = sizing;
+    const west = edge.includes("w");
+    const north = edge.includes("n");
+    const dx = event.clientX - x;
+    const dy = event.clientY - y;
+    const maxWidth = Math.min(innerWidth - 16, width + (west ? rect.left - 8 : innerWidth - rect.right - 8));
+    const maxHeight = Math.min(innerHeight - 100, height + (north ? rect.top - 8 : innerHeight - rect.bottom - 8));
+    const nextWidth = west || edge.includes("e")
+      ? Math.min(maxWidth, Math.max(280, width + (west ? -dx : dx))) : width;
+    const nextHeight = north || edge.includes("s")
+      ? Math.min(maxHeight, Math.max(220, height + (north ? -dy : dy))) : height;
+    position = {left: rect.left - 8 + (west ? width - nextWidth : 0),
+      top: rect.top - 8 + (north ? height - nextHeight : 0)};
+    resizeTo(nextWidth, nextHeight);
   };
-  resize.onpointerup = resize.onpointercancel = resize.onlostpointercapture = () => {
+  edges.onpointerup = edges.onpointercancel = edges.onlostpointercapture = () => {
     if (!sizing) return;
     sizing = undefined;
-    saveSize();
+    chrome.storage.local.set({dockSize: size, dockPosition: position});
   };
   resize.onkeydown = event => {
     if (!frame) return;
