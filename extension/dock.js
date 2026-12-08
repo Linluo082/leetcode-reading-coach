@@ -13,14 +13,19 @@
     #bar{display:flex;align-items:center;gap:8px;flex:1;padding-right:8px}b{flex:1}
     label{display:flex;align-items:center;gap:3px;font-weight:400}input{accent-color:#ffa116}
     iframe{display:block;width:min(var(--coach-width, 400px),calc(100vw - 16px));height:min(var(--coach-height, 480px),calc(100vh - 100px));border:1px solid #dedbd6;border-radius:16px;background:white;box-shadow:0 10px 40px #17171733}
-    #resize{order:3;justify-self:end;display:grid;place-items:center;width:24px;height:22px;border:1px solid #dedbd6;border-radius:7px;background:#fff4df;color:#663900;cursor:nwse-resize;touch-action:none}
-    :host([data-side="right"]) #resize{justify-self:start;cursor:nesw-resize}
+    header{cursor:grab;touch-action:none;user-select:none}
+    label{cursor:pointer}
+    #panel{position:relative}
+    #resize{position:absolute;bottom:0;right:0;width:18px;height:18px;padding:0;cursor:nwse-resize;touch-action:none}
+    #resize::after{content:"";position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-right:2px solid #b87d38;border-bottom:2px solid #b87d38;border-radius:0 0 2px}
     header b{color:#ffbc55}
     [hidden]{display:none!important}</style>
-    <section><header><button id="grip" title="打开读题助手，拖动可吸附" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header><button id="resize" hidden>↘</button></section>`;
+    <section><header><button id="grip" title="打开读题助手，可自由拖动" aria-label="读题助手" aria-expanded="false">读</button><div id="bar" hidden><b>读题助手</b><label><input type="checkbox">自动读取</label><button id="close" aria-label="收起">−</button></div></header><div id="panel" hidden><button id="resize"></button></div></section>`;
   const section = root.querySelector("section");
   const grip = root.querySelector("#grip");
   const bar = root.querySelector("#bar");
+  const header = root.querySelector("header");
+  const panel = root.querySelector("#panel");
   const resize = root.querySelector("#resize");
   const toggle = root.querySelector("input");
   let position = { side: "right", y: .35 };
@@ -74,12 +79,14 @@
     place();
   }
   function place() {
-    host.dataset.side = position.side;
-    resize.textContent = position.side === "right" ? "↙" : "↘";
-    const room = Math.max(0, innerHeight - host.offsetHeight - 16);
-    host.style.top = (8 + room * position.y) + "px";
-    host.style.left = position.side === "left" ? "8px" : "auto";
-    host.style.right = position.side === "right" ? "8px" : "auto";
+    if (drag) return;
+    const horizontalRoom = Math.max(0, innerWidth - host.offsetWidth - 16);
+    const verticalRoom = Math.max(0, innerHeight - host.offsetHeight - 16);
+    const clamp = (value, room) => Math.min(room, Math.max(0, value));
+    const left = position.left ?? (position.side === "left" ? 0 : horizontalRoom);
+    const top = position.top ?? verticalRoom * position.y;
+    host.style.left = (8 + clamp(left, horizontalRoom)) + "px";
+    host.style.top = (8 + clamp(top, verticalRoom)) + "px";
   }
   function sync() {
     const next = slug();
@@ -121,7 +128,7 @@
     const name = english ? "Reading coach" : "读题助手";
     bar.querySelector("b").textContent = name;
     bar.querySelector("label").lastChild.textContent = english ? "Auto-read" : "自动读取";
-    grip.title = english ? "Open reading coach or drag to dock" : "打开读题助手，拖动可吸附";
+    grip.title = english ? "Open reading coach or drag to move" : "打开读题助手，可自由拖动";
     grip.setAttribute("aria-label", name);
     if (bar.hidden) grip.textContent = english ? "Read" : "读";
     root.querySelector("#close").setAttribute("aria-label", english ? "Collapse" : "收起");
@@ -138,14 +145,13 @@
     frame = document.createElement("iframe");
     frame.title = english ? "Reading coach" : "力扣读题助手";
     frame.src = chrome.runtime.getURL("popup.html#") + token;
-    section.append(frame);
+    panel.prepend(frame);
   }
   function expand(open) {
-    bar.hidden = resize.hidden = !open;
+    bar.hidden = panel.hidden = !open;
     grip.textContent = open ? "⠿" : (english ? "Read" : "读");
     grip.setAttribute("aria-expanded", String(open));
     if (open && !frame) mount();
-    if (frame) frame.hidden = !open;
     if (!open) recovery.hidden = true;
     else lastRead = Date.now();
     place();
@@ -177,7 +183,7 @@
   };
   resize.onpointermove = event => {
     if (!sizing) return;
-    const dx = (event.clientX - sizing.x) * (position.side === "right" ? -1 : 1);
+    const dx = event.clientX - sizing.x;
     resizeTo(sizing.width + dx, sizing.height + event.clientY - sizing.y);
   };
   resize.onpointerup = resize.onpointercancel = resize.onlostpointercapture = () => {
@@ -193,25 +199,23 @@
     resizeTo(frame.offsetWidth + delta[0], frame.offsetHeight + delta[1]);
     saveSize();
   };
-  grip.onpointerdown = e => {
-    if (e.button !== 0) return;
+  header.onpointerdown = e => {
+    if (e.button !== 0 || e.target.closest("label, #close")) return;
     suppressClick = false;
     drag = { x:e.clientX, y:e.clientY, top:host.offsetTop, left:host.offsetLeft };
-    grip.setPointerCapture(e.pointerId);
+    e.target.setPointerCapture(e.pointerId);
   };
-  grip.onpointermove = e => {
+  header.onpointermove = e => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!suppressClick && Math.hypot(dx,dy) < 5) return;
     suppressClick = true;
-    host.style.right = "auto";
-    host.style.left = Math.max(0, Math.min(innerWidth-host.offsetWidth, drag.left+dx))+"px";
-    host.style.top = Math.max(0, Math.min(innerHeight-host.offsetHeight, drag.top+dy))+"px";
+    host.style.left = Math.max(8, Math.min(innerWidth-host.offsetWidth-8, drag.left+dx))+"px";
+    host.style.top = Math.max(8, Math.min(innerHeight-host.offsetHeight-8, drag.top+dy))+"px";
   };
-  grip.onpointerup = grip.onpointercancel = () => {
+  header.onpointerup = header.onpointercancel = header.onlostpointercapture = () => {
     if (drag && suppressClick) {
-      position = { side: host.offsetLeft + host.offsetWidth/2 < innerWidth/2 ? "left":"right",
-        y: Math.max(0,Math.min(1,(host.offsetTop-8)/Math.max(1,innerHeight-host.offsetHeight-16))) };
+      position = {left: host.offsetLeft - 8, top: host.offsetTop - 8};
       chrome.storage.local.set({ dockPosition: position });
     }
     drag = null;
