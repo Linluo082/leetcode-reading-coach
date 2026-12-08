@@ -1,7 +1,10 @@
+import { clearLessonCache } from "./lesson-cache.js";
+
 const dock = document.querySelector("#show-dock");
 const auto = document.querySelector("#auto-read");
 const status = document.querySelector("#menu-status");
 const model = document.querySelector("#model-settings");
+const clear = document.querySelector("#clear-cache");
 const english = !navigator.language.startsWith("zh");
 
 if (english) {
@@ -10,6 +13,7 @@ if (english) {
   document.querySelector("#dock-label").textContent = "Show panel on problem pages";
   document.querySelector("#auto-label").textContent = "Read problems automatically";
   model.textContent = "Model settings";
+  clear.textContent = "Clear lesson cache";
 }
 
 function render(saved) {
@@ -43,3 +47,17 @@ for (const [input, key] of [[dock, "dockEnabled"], [auto, "dockAuto"]]) {
 }
 model.addEventListener("click", () => chrome.runtime.openOptionsPage().catch(showError));
 load().catch(showError);
+
+clear.addEventListener("click", async () => {
+  clear.disabled = true;
+  status.hidden = true;
+  try {
+    await clearLessonCache();
+    status.textContent = english ? "Lesson cache cleared." : "讲解缓存已清理。";
+    status.hidden = false;
+  } catch {
+    showError();
+  } finally {
+    clear.disabled = false;
+  }
+});

@@ -1,3 +1,4 @@
+import { loadLesson } from "./lesson-cache.js";
 import { ui } from "./ui-language.js";
 import { lessons } from "./lessons.js";
 import { cards } from "./cards.js";
@@ -188,7 +189,12 @@ async function show() {
   }
   try {
     if (!bundleRequest) {
-      bundleRequest = generate(modelConfig, question, "bundle", language.value, fetch, null, replyLanguage);
+      const config = modelConfig;
+      const topic = question;
+      const codeLanguage = language.value;
+      const outputLanguage = replyLanguage;
+      bundleRequest = loadLesson(config, topic, codeLanguage, outputLanguage,
+        () => generate(config, topic, "bundle", codeLanguage, fetch, null, outputLanguage));
     }
     const bundle = await bundleRequest;
     if (request !== requestSequence) return;

@@ -14,6 +14,8 @@ Download and unpack the [0.4.4 beta](https://github.com/Linluo082/leetcode-readi
 
 ## Use the coach
 
+Reloading a problem can reuse a previous explanation. Clear this cache from the toolbar settings menu.
+
 Click the extension icon to show or hide the problem-page panel, change auto-read, or open model settings.
 
 - Choose **English** or **中文** at the top of the current source version. leetcode.com defaults to English and leetcode.cn to Chinese. Each site remembers the interface and online explanation language. The coach follows the editor language. You can also choose a code language in the panel until the editor language changes again. Offline method cards cover a subset of languages.
