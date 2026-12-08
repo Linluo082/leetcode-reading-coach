@@ -37,7 +37,7 @@ export async function generate(config, question, mode, language, fetcher = fetch
   const bundleTask = {
     read: scope.read,
     hint: scope.hint,
-    steps: "列出本题有实质区别的常用解法、满足约束的高效解法和有教学价值的替代解法，最直观的排第一。每种方法单独一个 approaches 条目。name 写算法及对应语言的核心 API 名称。paragraphs 用两到三个短段落，依次说明原理、小例子、时间空间开销及是否满足题目限制。用 cards 列出这套做法涉及的关键 API，每个提供名称、用途、参数、返回值和含必要导包的最小用例。code 给出这套解法在所选语言下可提交的完整代码，保持力扣函数签名。控制篇幅，省略重复变体。"
+    steps: "列出本题有实质区别的常用解法、满足约束的高效解法和有教学价值的替代解法，最直观的排第一。每种方法单独一个 approaches 条目。name 写算法及对应语言的核心 API 名称。paragraphs 用两到三个短段落，依次说明原理、小例子、时间空间开销及是否满足题目限制。每种做法必须用 cards 解释实际用到的关键数据结构或语言操作，不能只写 API 名称。每张卡先用白话说明它在本题里存什么或做什么，再写清楚如何创建、写入、查询或更新（按实际用途选择），参数和结果有什么意义，缺失或重复等边界怎么处理。example 给一段可独立运行的最小代码，包含必要导入及关键结果的注释。比如 Python 两数之和要说明 {} 创建空字典，seen[value] = index 记录数值与下标，need in seen 判断是否见过补数，seen[need] 取回下标，以及为什么先查后存。示例与所选语言版本一致。code 给出这套解法在所选语言下可提交的完整代码，保持力扣函数签名。控制篇幅，省略重复变体。"
   };
   const format = bundle ? '{"read":{"text":"…","cards":[]},"hint":{"text":"…","cards":[]},"steps":{"approaches":[{"name":"…","paragraphs":["…","…"],"cards":[{"name":"…","explanation":"…","example":"…"}],"code":"…"}]}}' : '{"text":"讲解正文","cards":[]}';
   const followupGuidance = followup

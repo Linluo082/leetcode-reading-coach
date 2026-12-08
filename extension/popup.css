@@ -65,3 +65,6 @@ button[aria-pressed=true] { background:#ffa116; color:#242424; }
 #ui-language { display:inline-flex; align-self:flex-start; gap:2px; padding:3px; margin:0 0 10px; border-radius:9px; background:#f4f2ef; }
 #ui-language button { border:0; background:transparent; font-weight:650; }
 #ui-language button[aria-pressed=true] { background:#ffa116; color:#242424; }
+
+.method-usage { border-top: 1px solid #e6e3df; margin-top: 12px; padding-top: 8px; }
+.method-usage h3 { font-size: 13px; margin: 0 0 4px; color: #774100; }

@@ -132,15 +132,17 @@ function render() {
   const exampleCard = cards[language.value === "Python3" ? "Python" : language.value]?.[lesson.topic];
   if (!exampleCard) return;
   const [name, explanation, example] = exampleCard;
-  const card = document.createElement("details");
-  const code = element("code", example);
-  const block = document.createElement("pre");
-  block.append(code);
-  card.append(element("summary", name), element("p", explanation), block);
-  result.append(card);
+  appendCard(result, {name, explanation, example}, true);
 }
 
-function appendCard(container, item) {
+function appendCard(container, item, inline = false) {
+  if (inline) {
+    const card = document.createElement("section");
+    card.className = "method-usage";
+    card.append(element("h3", item.name), element("p", item.explanation), element("pre", item.example));
+    container.append(card);
+    return;
+  }
   const details = document.createElement("details");
   details.append(element("summary", item.name), element("p", item.explanation), element("pre", item.example));
   container.append(details);
@@ -163,7 +165,7 @@ function displayApproaches(approaches) {
     if (mode === "answer") panel.append(element("pre", item.code));
     else {
       for (const paragraph of item.paragraphs) panel.append(element("p", paragraph));
-      for (const card of item.cards) appendCard(panel, card);
+      for (const card of item.cards) appendCard(panel, card, true);
     }
     heading.addEventListener("click", event => {
       event.preventDefault();
