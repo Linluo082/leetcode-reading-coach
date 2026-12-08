@@ -147,7 +147,7 @@
     recovery.hidden = true;
     const selectionRequest = pending;
     pending = undefined;
-    reply({ selectionRequest, slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, page: msg.manual ? capture() : snapshot });
+    reply({ selectionRequest, slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, selected: readPage(true), page: msg.manual ? capture() : snapshot });
   });
   grip.onpointerdown = e => {
     if (e.button !== 0) return;

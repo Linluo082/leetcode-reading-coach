@@ -2,16 +2,23 @@ function coachSiteLanguage(origin) {
   return /^https:\/\/(www\.)?leetcode\.com$/.test(origin) ? "en" : "zh";
 }
 
-function readPage() {
-  const editor = document.querySelector('[data-track-load="code_editor"]');
+function readPage(languageOnly = false) {
+  const editor = document.querySelector('[data-track-load="code_editor"]') || document.querySelector(".monaco-editor");
   const description = document.querySelector('[data-track-load="description_content"], [data-testid="question-content"]');
+  const languages = new Set("C++ Java Python3 Python JavaScript TypeScript C# C Go Kotlin Swift Rust Ruby PHP Dart Scala Elixir Erlang Racket Cangjie".split(" "));
   let selected = "";
-  for (let parent = editor; parent && !selected && !parent.contains(description); parent = parent.parentElement) {
-    selected = [...parent.querySelectorAll('button, [role="combobox"], [aria-haspopup]')]
-      .map(element => element.innerText.trim())
-      .find(text => /^(Java|Python3?|JavaScript|TypeScript|C\+\+|Go)$/.test(text)) || "";
+  for (let parent = editor; parent && parent !== document.body && !parent.contains(description); parent = parent.parentElement) {
+    const candidates = [...parent.querySelectorAll('button, [role="button"], [role="combobox"], [aria-haspopup]')]
+      .filter(element => element.getClientRects().length && !element.closest('[role="menu"], [role="listbox"], [role="dialog"]'));
+    const label = element => element.innerText.trim().replace(/\s*[▼▾⌄]$/, "");
+    const trigger = candidates.find(element => element.matches('[aria-haspopup], [role="combobox"]') && languages.has(label(element)))
+      || candidates.find(element => languages.has(label(element)));
+    if (trigger) {
+      selected = label(trigger);
+      break;
+    }
   }
-  return { selected, title: document.title, statement: description?.innerText.trim().slice(0, 16000) };
+  return languageOnly ? selected : { selected, title: document.title, statement: description?.innerText.trim().slice(0, 16000) };
 }
 function editorContent(kind) {
   let data = {};

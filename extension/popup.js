@@ -129,7 +129,9 @@ function render() {
   const more = document.createElement("details");
   more.append(element("summary", ui("查看优化做法")), element("p", lesson.idea), element("p", lesson.steps));
   result.append(more);
-  const [name, explanation, example] = cards[language.value][lesson.topic];
+  const exampleCard = cards[language.value === "Python3" ? "Python" : language.value]?.[lesson.topic];
+  if (!exampleCard) return;
+  const [name, explanation, example] = exampleCard;
   const card = document.createElement("details");
   const code = element("code", example);
   const block = document.createElement("pre");
@@ -249,12 +251,11 @@ demo.onclick = () => {
   show();
 };
 let stateKey;
-function load(slug, page) {
+function load(slug, page, selected = page?.selected) {
   status.removeAttribute("data-ui");
   lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
   question = page?.statement ? { title: page.title, statement: page.statement } : null;
-  const selected = page?.selected?.replace(/^Python3$/, "Python");
-  if (selected && Object.hasOwn(cards, selected)) language.value = selected;
+  if ([...language.options].some(option => option.value === selected)) language.value = selected;
   status.textContent = page?.title || lesson?.title || slug;
   controls.hidden = !(modelConfig && question);
   demo.hidden = !!modelConfig || !lesson;
@@ -301,6 +302,7 @@ async function start() {
         return response.text;
       }
     });
+    let editorLanguage;
     async function refresh(force = false) {
       const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
       if (!data?.slug) return;
@@ -313,14 +315,23 @@ async function start() {
           study.explainSelection(data.selectionRequest).catch(error => { source.textContent = error.message; });
         }
       };
-      if (stateKey === signature) return explainSelection();
+      const selected = data.selected || data.page?.selected;
+      const changed = selected && selected !== editorLanguage;
+      if (selected) editorLanguage = selected;
+      if (stateKey === signature) {
+        if (changed && [...language.options].some(option => option.value === selected) && language.value !== selected) {
+          language.value = selected;
+          language.dispatchEvent(new Event("change"));
+        }
+        return explainSelection();
+      }
       stateKey = signature;
       autoRead = data.auto;
       clearTopic();
       result.replaceChildren();
       status.removeAttribute("data-ui");
       if (data.auto || data.page) {
-        load(data.slug, data.page);
+        load(data.slug, data.page, selected);
         if (data.auto && question && (modelConfig || lesson)) {
           mode = "read";
           demo.hidden = true;
@@ -331,6 +342,7 @@ async function start() {
       else {
         status.dataset.ui = "自动读取已关闭";
         status.textContent = ui("自动读取已关闭");
+        if ([...language.options].some(option => option.value === selected)) language.value = selected;
         controls.hidden = demo.hidden = true;
         source.textContent = "";
       }
