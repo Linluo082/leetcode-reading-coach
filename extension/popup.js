@@ -123,17 +123,42 @@ function render() {
   }
   if (!lesson) return;
   if (mode === "read") return section(ui("题目在问什么"), lesson.read);
-  if (mode === "hint") return section(ui("可以先观察"), lesson.hint);
+  if (mode === "hint") section(ui("可以先观察"), lesson.hint);
 
   if (mode === "answer") return section(ui("答案"), ui("配置在线模型后可查看各做法对应的完整代码。"));
-  section(ui("先试直观做法"), lesson.slow);
-  const more = document.createElement("details");
-  more.append(element("summary", ui("查看优化做法")), element("p", lesson.idea), element("p", lesson.steps));
-  result.append(more);
+  if (mode === "steps") {
+    section(ui("先试直观做法"), lesson.slow);
+    const more = document.createElement("details");
+    more.append(element("summary", ui("查看优化做法")), element("p", lesson.idea), element("p", lesson.steps));
+    result.append(more);
+  }
   const exampleCard = cards[language.value === "Python3" ? "Python" : language.value]?.[lesson.topic];
   if (!exampleCard) return;
   const [name, explanation, example] = exampleCard;
-  appendCard(result, {name, explanation, example});
+  appendMethodLinks(result, [{name, explanation, example}]);
+}
+
+const methodDialog = document.querySelector("#method-example");
+
+function appendMethodLinks(container, methodCards) {
+  const methods = new Map(methodCards.map(item => [item.name, item]));
+  if (!methods.size) return;
+  const group = element("div", "");
+  group.className = "method-links";
+  group.append(element("h3", ui("方法用例")));
+  for (const method of methods.values()) {
+    const button = element("button", method.name);
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.addEventListener("click", () => {
+      methodDialog.querySelector("#method-name").textContent = method.name;
+      methodDialog.querySelector("#method-explanation").textContent = method.explanation;
+      methodDialog.querySelector("#method-code").textContent = method.example;
+      methodDialog.showModal();
+    });
+    group.append(button);
+  }
+  container.append(group);
 }
 
 function appendCard(container, item) {
@@ -162,7 +187,7 @@ function displayApproaches(approaches) {
       steps.className = "approach-steps";
       for (const step of item.paragraphs) steps.append(element("li", step));
       panel.append(steps);
-      for (const card of item.cards) appendCard(panel, card);
+      appendMethodLinks(panel, item.cards);
     }
     heading.addEventListener("click", event => {
       event.preventDefault();
@@ -208,6 +233,7 @@ async function show() {
       const output = bundle[selectedMode];
       section(ui("讲解"), output.text);
       explanation = output.text.slice(0, 4000);
+      if (selectedMode === "hint") appendMethodLinks(result, bundle.approaches.flatMap(item => item.cards));
     }
     chat.hidden = false;
     const prior = conversations.get(selectedMode);

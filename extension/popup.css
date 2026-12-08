@@ -76,3 +76,12 @@ button[aria-pressed=true] { background:#ffa116; color:#242424; }
 
 .approach-steps { padding-inline-start: 1.5em; }
 .approach-steps li { margin-block: 0.35em; }
+
+.method-links { margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+.method-links h3 { flex-basis: 100%; margin: 0; font-size: 13px; }
+.method-links button { color: #774100; background: #fff4df; }
+#method-example { box-sizing: border-box; width: min(36rem, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px; border: 1px solid #d8d5d0; border-radius: 12px; color: #262626; }
+#method-example::backdrop { background: #18161466; }
+#method-example p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.method-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.method-header h2 { margin: 0; overflow-wrap: anywhere; }

@@ -36,6 +36,8 @@ const english = {
   "先试直观做法": "Start with a simple approach",
   "查看优化做法": "Explore an optimization",
   "中文离线示例": "Offline example (Chinese)",
+  "关闭": "Close",
+  "方法用例": "Tool examples",
   "正在读取讲解…": "Loading explanation…",
   "缓存讲解 · ": "Cached explanation · ",
   "正在生成讲解…": "Preparing the explanation…",
